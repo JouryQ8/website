@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>PASSOFF</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #000;
+      color: #00ff00;
+      font-family: 'Courier New', monospace;
+      height: 100vh;
+      overflow: hidden;
+    }
+    #matrix-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.18;
+    }
+    #mainApp {
+      position: relative;
+      z-index: 2;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: row;
+    }
+    .sidebar {
+      width: 250px;
+      background-color: #0a0a0a;
+      border-right: 1px solid #00ff00;
+      padding: 0 20px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-height: 100vh;
+      position: relative;
+      z-index: 4;
+    }
+    .profile-icon {
+      width: 54px; height: 54px;
+      background: #222;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 10px #0f0, 0 0 32px #111;
+      cursor: pointer;
+      position: relative;
+      z-index: 9;
+      transition: box-shadow 0.2s, top 0.15s;
+    }
+    .profile-icon svg { width: 34px; height: 34px; fill: #0f0; }
+    .profile-icon:hover { box-shadow: 0 0 20px #00ff0075; }
+    .menu-item {
+      margin-bottom: 18px;
+      cursor: pointer;
+      color: #00ff00;
+      font-size: 20px;
+      padding-left: 8px;
+      font-family: 'Courier New', monospace;
+      transition: color .14s;
+    }
+    .menu-item:hover { text-decoration: underline; color: #50ff50; }
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      background-color: #000;
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+    }
+    .title {
+      font-size: 60px;
+      color: #00ff00;
+      text-shadow: 0 0 20px #00ff00;
+      text-align: center;
+      margin-top: 130px;
+      letter-spacing: 1.5px;
+    }
+    .terminal-wrap {
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      height:100%;
+      justify-content:flex-end;
+      min-height: 400px;
+    }
+    .terminal-output {
+      flex: 1;
+      margin:0 0 0 0;
+      min-height:220px;
+      max-height: calc(100vh - 110px);
+      line-height:1.6;
+      font-size:18px;
+      padding:34px 34px 0 34px;
+      overflow-y:auto;
+      color:#0f0;
+      word-break:break-word;
+    }
+    .terminal-input-row {
+      display:flex;
+      align-items:center;
+      padding:0 32px 36px 32px;
+      margin-top: 10px;
+    }
+    .terminal-prompt {
+      margin-right:6px;
+      color:#0f0;
+      font-weight:bold;
+      font-size:18px;
+    }
+    .terminal-input {
+      flex:1;
+      background:#111;
+      color:#0f0;
+      border:1px solid #0f0;
+      border-radius:4px;
+      outline:none;
+      padding:10px 18px;
+      font-size:19px;
+      font-family:inherit;
+    }
+    .terminal-back-btn {
+      color:#0f0;
+      background:none;
+      border:1px solid #0f0;
+      font-size:20px;
+      border-radius:9px;
+      padding:6px 30px;
+      float:right;
+      cursor:pointer;
+      margin:18px 18px 0 0;
+    }
+    .saved-wrap {
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      min-height: 400px;
+      height:100%;
+    }
+    .saved-header {
+      padding:45px 42px 0 42px;
+    }
+    .saved-table-head {
+      font-weight:bold;
+      border-bottom:1px solid #00ff00;
+      margin-bottom:10px;
+      padding-bottom:4px;
+      font-size:19px;
+    }
+    .saved-row {
+      margin-bottom:8px;
+      font-size:18px;
+    }
+    .saved-back-btn {
+      color:#0f0;
+      background:none;
+      border:1px solid #0f0;
+      font-size:20px;
+      border-radius:9px;
+      padding:6px 30px;
+      float:right;
+      cursor:pointer;
+      margin:18px 18px 0 0;
+    }
+    .news-header {
+      padding:45px 42px 0 42px;
+      text-align: center;
+    }
+    .news-title {
+      font-size: 2em;
+      color: #0f0;
+      font-weight: bold;
+      margin-bottom: 30px;
+    }
+    .news-content {
+      color: #aaffaa;
+      font-size: 1.15em;
+      margin-bottom: 15px;
+    }
+    .news-date {
+      font-size:14px;
+      color:#888;
+    }
+    .profile-screen {
+      display: none;
+      position: fixed;
+      left: 0; top: 0;
+      width: 100vw; height: 100vh;
+      background: #0a0a0aee;
+      z-index: 50;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding-top: 85px;
+      animation: showProfile .35s;
+    }
+    @keyframes showProfile { from {opacity:0; transform:translateY(60px);} to {opacity:1; transform:translateY(0);} }
+    .profile-card {
+      background: #151e15;
+      border: 2px solid #00ff00;
+      color: #00ff00;
+      border-radius: 20px;
+      min-width: 330px;
+      max-width: 94vw;
+      box-shadow: 0 0 30px #023c15d0;
+      text-align: center;
+      padding: 40px 28px 38px 28px;
+      margin-top: 40px;
+    }
+    .profile-avatar {
+      margin: 0 auto 20px auto;
+      width: 75px; height: 75px;
+      background: #111;
+      border-radius: 50%;
+      border: 2.5px solid #00ff00;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 22px;
+    }
+    .profile-avatar svg { width: 48px; height: 48px; fill: #00ff00; }
+    .profile-name { font-size: 25px; margin-bottom: 13px; color: #fff; font-family: inherit; font-weight: bold; }
+    .profile-label { color: #00ff99; font-weight: bold; margin-top: 10px; }
+    .profile-info { font-size: 17px; }
+    .profile-back-btn {
+      margin-top: 33px;
+      background: none;
+      border: 1.6px solid #00ff00;
+      color: #00ff00;
+      font-size: 19px;
+      border-radius: 8px;
+      padding: 8px 38px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background .12s;
+    }
+    .profile-back-btn:hover { background: #033b03; }
+    @media (max-width: 600px) {
+      .profile-card { min-width: 96vw;}
+    }
+    @media (max-width: 650px) {
+      .sidebar { width: 100px; }
+      .main { padding-left: 8px; }
+      .title { font-size: 34px; margin-top:70px;}
+      .terminal-output, .saved-header, .news-header { padding:10px; font-size:15px;}
+    }
+  </style>
+</head>
+<body>
+<canvas id="matrix-canvas"></canvas>
+<div id="mainApp">
+  <div class="sidebar">
+    <div style="display: flex; align-items: center; gap: 14px; margin-top: 46px; margin-bottom: 38px; width: 100%;">
+      <div class="profile-icon">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="9" r="5"/><path d="M12 14c-5 0-8 2.5-8 4.5V21h16v-2.5C20 16.5 17 14 12 14z"/>
+        </svg>
+      </div>
+      <span style="font-size: 28px; color: #00ff00; font-family: 'Courier New', monospace; font-weight: bold; letter-spacing: 2.5px;">PASSOFF</span>
+    </div>
+    <div class="menu-item" id="newsBtn">News</div>
+    <div class="menu-item" id="getinfoBtn">Getinfo</div>
+    <div class="menu-item" id="savedidBtn">Savedid</div>
+    <div class="menu-item" id="hackBtn">Hack</div>
+    <div class="menu-item" id="tasksBtn">Tasks</div>
+    <div class="menu-item" id="gamesBtn">Games</div>
+    <div class="menu-item">Points</div>
+    <div class="menu-item">Settings</div>
+    <div class="menu-item">About</div>
+  </div>
+  <div class="main" id="main-content">
+    <div class="title">PASSOFF</div>
+  </div>
+</div>
+
+<div class="profile-screen" id="profileScreen">
+  <div class="profile-card">
+    <div class="profile-avatar">
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="9" r="5"/><path d="M12 14c-5 0-8 2.5-8 4.5V21h16v-2.5C20 16.5 17 14 12 14z"/>
+      </svg>
+    </div>
+    <div class="profile-name">جوري عبدالله الكندري</div>
+    <div class="profile-label">العمر:</div>
+    <div class="profile-info">17 سنة</div>
+    <div class="profile-label">المواليد:</div>
+    <div class="profile-info">2007-5-24</div>
+    <div class="profile-label">سنة الانضمام:</div>
+    <div class="profile-info">2018</div>
+    <div class="profile-label">اللقب/اليوزر:</div>
+    <div class="profile-info">COZA JOURY</div>
+    <div class="profile-label">البلد:</div>
+    <div class="profile-info">الكويت</div>
+    <div class="profile-label">المدينة:</div>
+    <div class="profile-info">الفروانية</div>
+    <div class="profile-label">الهوايات:</div>
+    <div class="profile-info">الاختراق والتهكير </div>
+    <div class="profile-label">المهارات:</div>
+    <div class="profile-info">السرقة,المداهمات,القتل الصامت, التعذيب </div>
+    <div class="profile-label">الاهتمامات:</div>
+    <div class="profile-info">التجارة , تعذيب نفسي </div>
+    <button class="profile-back-btn" onclick="closeProfileScreen()">← Back</button>
+  </div>
+</div>
+
+<script>
+// Matrix Rain خلفية
+const canvas = document.getElementById('matrix-canvas');
+const ctx = canvas.getContext('2d');
+let w = canvas.width = window.innerWidth;
+let h = canvas.height = window.innerHeight;
+let cols = Math.floor(w / 18);
+let ypos = Array(cols).fill(0);
+function matrix() {
+  ctx.fillStyle = "#0003";
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#0f0";
+  ctx.font = "18px monospace";
+  ypos.forEach((y, ind) => {
+    const text = String.fromCharCode(0x30A0 + Math.random() * 96);
+    ctx.fillText(text, ind * 18, y);
+    if (y > 100 + Math.random() * 10000) ypos[ind] = 0;
+    else ypos[ind] = y + 18;
+  });
+}
+setInterval(matrix, 35);
+window.addEventListener("resize", () => {
+  w = canvas.width = window.innerWidth;
+  h = canvas.height = window.innerHeight;
+  cols = Math.floor(w / 18);
+  ypos = Array(cols).fill(0);
+});
+
+// بروفايل
+function openProfileScreen() {
+  document.getElementById('profileScreen').style.display = "flex";
+  document.body.style.overflow = "hidden";
+}
+function closeProfileScreen() {
+  document.getElementById('profileScreen').style.display = "none";
+  document.body.style.overflow = "";
+}
+
+// ================= PASSOFF DATA =================
+const PASSOFF_DATA = {
+  emailData: {},
+  serialCounter: 100001,
+  names: ["Mohamed","Fatima","Noura","Khaled","Sarah","Ahmed","Reem","Abdullah","Jana","Noor","Mariam","Tala","Youssef","Layla","Zain","Sami","Amina","Omar","Dana","Rashed","Nada","Yara","Hassan","Rami","Karam","Lina","Tamer","Salma","Mona","Aya","Bassam"],
+  cities: ["Riyadh","Jeddah","Dubai","London","Paris","Berlin","Istanbul","Cairo","Amman","Kuwait City","Baghdad","Beirut","New York"],
+  jobs: ["Student","Engineer","Programmer","Designer","SysAdmin","Security Analyst","Developer","AI Researcher","IT Support","Intern"]
+};
+function passoff_random(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function passoff_rand(n) { return Math.floor(Math.random()*n); }
+function passoff_isEmail(str) { return /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.(com|net|org|gov|edu)$/.test(str); }
+function passoff_isSupportedEmail(str) { return /^[^ ]+@(gmail|hotmail)\.com$/.test(str); }
+function passoff_getClosestName(rawName) {
+  let base = rawName.replace(/[^a-zA-Z]/g, '').toLowerCase();
+  for (let name of PASSOFF_DATA.names) if (base === name.toLowerCase()) return name;
+  function lev(a,b){let m=[];for(let i=0;i<=b.length;i++)m[i]=[i];for(let j=0;j<=a.length;j++)m[0][j]=j;for(let i=1;i<=b.length;i++)for(let j=1;j<=a.length;j++)m[i][j]=b.charAt(i-1)===a.charAt(j-1)?m[i-1][j-1]:1+Math.min(m[i-1][j-1],m[i][j-1],m[i-1][j]);return m[b.length][a.length];}
+  let closest=PASSOFF_DATA.names[0],minDist=99;
+  for (let name of PASSOFF_DATA.names) {
+    let dist=lev(base,name.toLowerCase());if(dist<minDist){minDist=dist;closest=name;}
+  }
+  if(minDist<=2)return closest;
+  return passoff_random(PASSOFF_DATA.names);
+}
+function passoff_smartUserFromEmail(email) {
+  const namePart = email.split("@")[0];
+  let nameMatch = namePart.match(/[a-zA-Z]+/);
+  let name = nameMatch ? passoff_getClosestName(nameMatch[0]) : passoff_random(PASSOFF_DATA.names);
+  let ageMatch = namePart.match(/\d+/);
+  let age = ageMatch ? parseInt(ageMatch[0]) : Math.floor(Math.random() * 12) + 15;
+  if (age < 15 || age > 26) age = Math.floor(Math.random() * 12) + 15;
+  let city = null;
+  for (let c of PASSOFF_DATA.cities) {
+    if (namePart.toLowerCase().includes(c.replace(/ /g, '').toLowerCase())) { city = c; break; }
+  }
+  if (!city) city = passoff_random(PASSOFF_DATA.cities);
+  name = name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
+  return { name, age, city };
+}
+function passoff_genCyberData({name, age, city, job, email, serial}) {
+  const codeBlocks = [
+    `local 0x${serial} = getFirstName()[${passoff_rand(50)}];`,
+    `>>> [UserName] => [[ ${name.toUpperCase()} ]]`,
+    `var_Loc::decodeLoc${passoff_rand(900)} ("${city.toUpperCase()}") -> [success]`,
+    `userAge = pullAge<db/${serial}> : ${age}`,
+    `setJob{ID:${serial}} = #${job.toUpperCase().replace(" ","_")}#`,
+    `getMail() -> ["${email.toLowerCase()}"]`,
+    `// -----------[ID:${serial}]-----------`,
+    `system.done:${passoff_rand(1000)+1000}`
+  ];
+  return codeBlocks.join("<br>");
+}
+
+// ===== Terminal Memory (لحفظ الكتابة) =====
+let terminalHistory = "";
+let passoff_stage = "login";
+let passoff_loggedIn = false;
+
+function renderTerminal() {
+  document.getElementById('main-content').innerHTML = `
+    <div class="terminal-wrap">
+      <button class="terminal-back-btn" onclick="resetTerminal()">← Back</button>
+      <div id="passoff-terminal-output" class="terminal-output"></div>
+      <div class="terminal-input-row">
+        <span class="terminal-prompt">&gt;</span>
+        <input type="text" id="passoff-terminal-input" class="terminal-input" autocomplete="off" />
+      </div>
+    </div>
+  `;
+  document.getElementById("passoff-terminal-output").innerHTML = terminalHistory || "Type 'login' to start.<br>";
+  document.getElementById("passoff-terminal-input").value = "";
+  document.getElementById("passoff-terminal-input").focus();
+  passoff_stage = "login";
+  passoff_loggedIn = false;
+  document.getElementById("passoff-terminal-input").addEventListener("keydown", function(e) {
+    if (e.key === "Enter") {
+      const val = this.value.trim();
+      passoff_print("&gt; " + val);
+      this.value = "";
+      passoff_handleCommand(val);
+    }
+  });
+}
+function passoff_print(msg) {
+  let out = document.getElementById("passoff-terminal-output");
+  out.innerHTML += msg + "<br>";
+  terminalHistory += msg + "<br>";
+  out.scrollTop = out.scrollHeight;
+}
+function resetTerminal() {
+  terminalHistory = "";
+  renderMainTitle();
+}
+function passoff_handleCommand(val) {
+  if (passoff_stage === "login") {
+    if (val === "login") {
+      if (passoff_loggedIn) {
+        passoff_print("Already logged in.");
+      } else {
+        passoff_print("&gt; Enter password:");
+        passoff_stage = "password";
+      }
+    } else {
+      passoff_print(`Unknown command: ${val}`);
+    }
+  }
+  else if (passoff_stage === "password") {
+    if (val === "coza361") {
+      passoff_loggedIn = true;
+      passoff_print("&gt; Login successful.");
+      passoff_stage = "getinfo";
+    } else {
+      passoff_print("&gt; Wrong password.");
+      passoff_stage = "password";
+    }
+  }
+  else if (passoff_stage === "getinfo" && passoff_loggedIn) {
+      if (val.trim().startsWith("getinfo")) {
+      let query = val.slice(8).trim();
+      if (!query) {
+        passoff_print("Usage: getinfo [email or id]<br>Example: getinfo user@gmail.com or getinfo 100001");
+      }
+      else if (/^\d{6,}$/.test(query)) {
+        let found = null; let emailFound = "";
+        for (let email in PASSOFF_DATA.emailData) {
+          if (PASSOFF_DATA.emailData[email].serial.toString() === query) {
+            found = PASSOFF_DATA.emailData[email].cyber; emailFound = email; break;
+          }
+        }
+        if (found) {
+          passoff_print("&gt; Fetching user by ID...");
+          setTimeout(() => {
+            passoff_print(found);
+            passoff_print(`[Email] => ${emailFound}`); passoff_print("&gt;");
+          }, 800);
+        } else {
+          passoff_print("No user found with this ID.");
+        }
+      }
+      else if (passoff_isEmail(query)) {
+        if (!passoff_isSupportedEmail(query)) {
+          passoff_print("Supported emails: gmail.com or hotmail.com only.");
+        } else if (PASSOFF_DATA.emailData[query]) {
+          passoff_print("&gt; Fetching stored data...");
+          setTimeout(() => {
+            passoff_print(PASSOFF_DATA.emailData[query].cyber); passoff_print("&gt;");
+          }, 800);
+        } else {
+          passoff_print("&gt; Generating new data...");
+          setTimeout(() => {
+            const userSmart = passoff_smartUserFromEmail(query);
+            const name = userSmart.name; const age = userSmart.age; const city = userSmart.city;
+            const job = passoff_random(PASSOFF_DATA.jobs);
+            const serial = PASSOFF_DATA.serialCounter++;
+            const cyber = passoff_genCyberData({ name, age, city, job, email: query, serial });
+            PASSOFF_DATA.emailData[query] = { cyber, serial };
+            passoff_print(cyber); passoff_print("&gt;");
+          }, 1000);
+        }
+      }
+      else {
+        passoff_print("Usage: getinfo [email or id]<br>Example: getinfo user@gmail.com or getinfo 100001");
+      }
+    }
+    else if (val.trim() === "login") {
+      passoff_print("You are already logged in.");
+    }
+    else {
+      passoff_print(`Unknown command: ${val}`);
+    }
+  }
+}
+function renderSaved() {
+  let rows = [];
+  let hasAny = false;
+  rows.push(`<div class="saved-table-head">ID&nbsp;&nbsp;&nbsp;&nbsp;| Email</div>`);
+  for (let email in PASSOFF_DATA.emailData) {
+    hasAny = true;
+    rows.push(`<div class="saved-row">${PASSOFF_DATA.emailData[email].serial} &nbsp;| ${email}</div>`);
+  }
+  document.getElementById('main-content').innerHTML = `
+    <div class="saved-wrap">
+      <button class="saved-back-btn" onclick="renderMainTitle()">← Back</button>
+      <div class="saved-header">${hasAny ? rows.join("") : "No saved users yet."}</div>
+    </div>
+  `;
+}
+function renderMainTitle() {
+  document.getElementById('main-content').innerHTML = `<div class="title">PASSOFF</div>`;
+}
+function renderNews() {
+  document.getElementById('main-content').innerHTML = `
+    <div class="news-header">
+      <div class="news-title">PASSOFF NEWS</div>
+      <div class="news-content">
+        سيتم إضافة مميزات جديدة قريبًا.<br><br>
+        تابع آخر التحديثات هنا.<br>
+      </div>
+      <div class="news-date">آخر تحديث: يوليو 2025</div>
+    </div>
+  `;
+}
+
+/* ==== HACK PAGE ==== */
+let hackApps = [
+  { label: "D$I%S$COR$D", name: "Discord" },
+  { label: "Y$O%U$T%U$B$E", name: "YouTube" },
+  { label: "I$N%S$T%A$G$R%A$M", name: "Instagram" },
+  { label: "S$N%A$P$C$H%A$T", name: "Snapchat" },
+  { label: "K%I%C$K", name: "Kick" }
+];
+let hackedTasks = [];
+function renderHack() {
+  document.getElementById('main-content').innerHTML = `
+    <div id="hack-matrix-bg" style="position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none"></div>
+    <div id="hack-main" style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;height:90vh;">
+      <div id="hack-terminal" style="width:98vw;max-width:750px;margin:auto;min-height:240px;padding:0;">
+        <div style="font-size:28px;font-weight:bold;color:#8ff;text-shadow:0 0 10px #14ff8c44;margin-bottom:30px;text-align:center;letter-spacing:3.5px;">
+          HACK MODULE
+        </div>
+        <pre id="hack-console" style="background:none;color:#55ff55;font-size:20px;font-family:'Courier New',monospace;min-height:94px;margin-bottom:15px;"></pre>
+        <input id="hack-input" type="text" autocomplete="off" style="background:none;border:none;outline:none;color:#fff;font-size:22px;width:94%;padding:10px 4px;letter-spacing:2.5px;text-align:center;text-shadow:0 0 5px #00ff8c70;" spellcheck="false" autofocus />
+        <div id="hack-err" style="height:18px;color:#ff6767;font-size:15px;text-align:center;margin-top:8px;"></div>
+      </div>
+    </div>
+  `;
+  hackMatrixFX('hack-matrix-bg');
+  let consoleArea = document.getElementById('hack-console');
+  let input = document.getElementById('hack-input');
+  input.placeholder = "HACK (ID)... مثال: HACK 100001";
+  input.focus();
+  let phase = 1;
+  input.onkeydown = function(e) {
+    if (e.key === 'Enter') {
+      let val = input.value.trim();
+      if(phase === 1) {
+        if(!/^HACK\s+\d{6,}$/.test(val.toUpperCase())) {
+          document.getElementById('hack-err').textContent = "اكتب الأمر بشكل صحيح (مثال: HACK 100001)";
+          return;
+        }
+        document.getElementById('hack-err').textContent = "";
+        consoleArea.innerHTML += `> ${val}\nExecuting hack on ${val.split(' ')[1]}...\n`;
+        input.value = "";
+        input.style.display = "none";
+        // شريط تحميل
+        let hackBar = document.createElement("div");
+        hackBar.innerHTML = `
+          <div style="width:90%;margin:auto;margin-top:30px;margin-bottom:18px;">
+            <div style="background:#1b1f19;border-radius:9px;overflow:hidden;">
+              <div id="hack-bar-prog" style="width:0;height:13px;background:#24e11f;transition:width 1.5s;"></div>
+            </div>
+          </div>
+          <div style="color:#44ff44;font-size:18px;margin-top:8px;">Processing...</div>
+        `;
+        document.getElementById('hack-terminal').appendChild(hackBar);
+        setTimeout(()=>document.getElementById('hack-bar-prog').style.width="100%",70);
+        setTimeout(()=>{
+          hackBar.remove();
+          // أظهر التطبيقات
+          phase = 2;
+          renderHackApps(val.split(' ')[1]);
+        },1500);
+      }
+    }
+  };
+}
+
+function renderHackApps(hackId) {
+  let consoleArea = document.getElementById('hack-console');
+  let input = document.getElementById('hack-input');
+  input.style.display = "none";
+  let appsHtml = `
+    <div style="color:#0f0;font-size:18px;text-align:center;margin-bottom:17px;">اختر التطبيق:</div>
+    <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:15px 24px;">
+      ${hackApps.map(app=>`
+        <button onclick="chooseHackApp('${hackId}','${app.name}')" style="
+          background:#000;border:2px solid #00ff00;color:#0f0;border-radius:11px;font-size:17px;padding:10px 22px;margin-bottom:8px;
+          font-family:'Courier New',monospace;letter-spacing:1.7px;box-shadow:0 0 16px #093, 0 0 4px #191919;
+          transition:.14s;cursor:pointer;">${app.label}</button>
+      `).join('')}
+    </div>
+  `;
+  let appsDiv = document.createElement('div');
+  appsDiv.id = 'hackApps';
+  appsDiv.innerHTML = appsHtml;
+  document.getElementById('hack-terminal').appendChild(appsDiv);
+}
+window.chooseHackApp = chooseHackApp;
+function chooseHackApp(id, appName) {
+  // نحاول نلقى بيانات المستخدم من السيرفرات 
+  let userInfo = null, emailFound = '';
+  for (let email in PASSOFF_DATA.emailData) {
+    if (PASSOFF_DATA.emailData[email].serial.toString() === id) {
+      userInfo = PASSOFF_DATA.emailData[email];
+      emailFound = email;
+      break;
+    }
+  }
+  let userNameGen = "user" + id;
+  let passGen = "pass" + id;
+
+  // إذا لقيت بيانات، سو اسم واقعي وباسورد محترم
+  if (userInfo && emailFound) {
+    const [main, domain] = emailFound.split("@");
+    const name = userInfo.cyber.match(/\[\[\s*([A-Z]+)\s*\]\]/i)?.[1] || main.split(/[0-9]/)[0] || "user";
+    // توليد يوزرات واقعية
+    let patterns = [
+      () => main,
+      () => name.toLowerCase() + id.slice(-2),
+      () => name.toLowerCase() + '.' + domain.split('.')[0],
+      () => name.toLowerCase() + Math.floor(10 + Math.random()*90),
+      () => name[0].toLowerCase() + '.' + name.slice(1).toLowerCase() + id.slice(-1),
+    ];
+    userNameGen = patterns[Math.floor(Math.random()*patterns.length)]();
+    // باسورد كأنه حقيقي
+    let passPatterns = [
+      () => name + '@' + (2020 + passoff_rand(5)),
+      () => name.toLowerCase() + '#' + Math.floor(1000 + Math.random()*9000),
+      () => name[0].toUpperCase() + name.slice(1).toLowerCase() + "!" + passoff_rand(1000),
+      () => main + "@" + domain.split('.')[0] + passoff_rand(100),
+      () => name.toLowerCase() + Math.random().toString(36).substr(2,4),
+    ];
+    passGen = passPatterns[Math.floor(Math.random()*passPatterns.length)]();
+  }
+
+  document.getElementById('main-content').innerHTML = `
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:80vh;">
+      <div style="background:#191e17b9;border:2px solid #0f0;border-radius:20px;min-width:350px;max-width:97vw;box-shadow:0 0 30px #043604ab;padding:38px 26px;">
+        <svg viewBox="0 0 24 24" style="width:78px; height:78px; fill:#0f0; margin:auto;display:block;">
+          <circle cx="12" cy="9" r="5"/><path d="M12 14c-5 0-8 2.5-8 4.5V21h16v-2.5C20 16.5 17 14 12 14z"/>
+        </svg>
+        <h2 style="font-size:28px;color:#fff;text-align:center;margin:13px 0 8px;">${appName} - ${id}</h2>
+        <div style="margin-top:12px;font-size:18px;">
+          Username:
+          <input id="edit-username" type="text" value="${userNameGen}" style="background:#000; color:#0f0; border:1px solid #0f0; font-size:17px; padding:6px; margin:0 6px; border-radius:4px;">
+          <button id="edit-username-btn" style="margin-left:6px;cursor:pointer;">✏️</button>
+        </div>
+        <div style="margin-top:12px;font-size:18px;">
+          Password:
+          <input id="edit-password" type="text" value="${passGen}" style="background:#000; color:#0f0; border:1px solid #0f0; font-size:17px; padding:6px; margin:0 6px; border-radius:4px;">
+          <button id="edit-password-btn" style="margin-left:6px;cursor:pointer;">✏️</button>
+        </div>
+        <div style="margin-top:28px;text-align:right;">
+          <button id="done-hack" style="padding:9px 33px;font-size:19px;cursor:pointer;border-radius:10px;border:1.6px solid #0f0;background:none;color:#0f0;">DONE</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('edit-username-btn').onclick = () => document.getElementById('edit-username').focus();
+  document.getElementById('edit-password-btn').onclick = () => document.getElementById('edit-password').focus();
+  document.getElementById('done-hack').onclick = function() {
+    const username = document.getElementById('edit-username').value.trim();
+    const password = document.getElementById('edit-password').value.trim();
+    hackedTasks.push({
+      app: appName,
+      id: id,
+      username: username,
+      password: password,
+      time: new Date()
+    });
+    renderTasksPage();
+  };
+}
+
+// Matrix الخلفية المتحركة للهكر
+function hackMatrixFX(id){
+  const cont = document.getElementById(id);
+  cont.innerHTML = '';
+  let s = '';
+  for(let r=0;r<16;r++) {
+    for(let c=0;c<60;c++) {
+      s += `<span style="font-size:16px;opacity:${Math.random()*0.45+0.11};color:#0f0;">${String.fromCharCode(0x30A0 + Math.random()*96)}</span>`;
+    }
+    s += '<br>';
+  }
+  cont.innerHTML = s;
+  setInterval(()=>{
+    let spans = cont.querySelectorAll('span');
+    spans.forEach(span => {
+      span.textContent = String.fromCharCode(0x30A0 + Math.random()*96);
+      span.style.opacity = Math.random()*0.45+0.11;
+    });
+  }, 155);
+}
+
+// ========== TASKS PAGE ========== //
+<!-- عدل فقط كود صفحة المهام renderTasksPage -->
+function renderTasksPage() {
+  document.getElementById('main-content').innerHTML = `
+    <div style="padding:45px 0 0 0;max-width:580px;margin:auto;position:relative;">
+      <button id="tasks-add-btn"
+        style="position:absolute;top:12px;right:18px;background:none;border:none;color:#00ff00;font-size:38px;z-index:10;cursor:pointer;text-shadow:0 0 13px #0f0;">+</button>
+      <div style="font-size:28px;color:#00ff00;font-weight:bold;text-shadow:0 0 8px #00ff0080;margin-bottom:20px;text-align:center;">
+        TASKS LOG
+      </div>
+      <div id="tasks-list" style="font-family:'Courier New',monospace;">
+     ${hackedTasks.length ? hackedTasks.map(task => task.custom ? `
+  <div style="margin-bottom:16px;padding:16px 18px 11px 18px;border-radius:12px;background:#111f12f5;border-left:5px solid #a9ff3d;">
+    <div style="color:#bfff80;font-size:18px;font-weight:bold;margin-bottom:3px;">${task.customTitle}</div>
+    <div style="color:#c2ffe2;margin-bottom:5px;">${task.customDetails}</div>
+    <div style="font-size:14px;color:#d0f9b3;">${task.customWhen}</div>
+    <div style="font-size:13px;color:#aaffaa;margin-top:4px;">Added at: <b>${task.time ? new Date(task.time).toLocaleString() : ''}</b></div>
+  </div>
+` : `
+  <div style="margin-bottom:16px;padding:13px 18px;border-radius:12px;background:#101f13d0;border-left:5px solid #22df22;">
+    <span style="color:#0f0;font-size:17px;"><b>${task.app}</b> (${task.id})</span><br>
+    <span style="color:#aaffaa;">Username:</span> <span style="color:#fff;">${task.username}</span><br>
+    <span style="color:#aaffaa;">Password:</span> <span style="color:#fff;">${task.password}</span><br>
+    <span style="color:#aaffaa;">Time:</span> <span style="color:#a4faa4;">${task.time ? new Date(task.time).toLocaleString() : ''}</span>
+    <span style="float:right;color:#33ff66;font-weight:bold;">SUCCESS</span>
+  </div>
+`).join('') : `
+
+          <div style="padding:25px;color:#7de17d;font-size:18px;text-align:center;">No tasks has been done yet.</div>
+        `}
+      </div>
+    </div>
+    <div id="custom-task-modal" style="display:none;position:fixed;left:0;top:0;width:100vw;height:100vh;background:#000e;z-index:99;align-items:center;justify-content:center;">
+      <form id="custom-task-form" style="background:#101c11f6;padding:32px 22px 24px 22px;border-radius:17px;min-width:290px;max-width:420px;width:96vw;box-shadow:0 0 30px #011e08,0 0 8px #0f0a;display:flex;flex-direction:column;gap:14px;">
+        <div style="font-size:21px;color:#aaffaa;margin-bottom:7px;text-align:center;">Add Custom Task</div>
+        <label style="color:#88ffbb;font-size:16px;">Task Name:</label>
+        <input type="text" required name="title" maxlength="40" style="width:100%;background:#111;color:#0f0;border:1px solid #0f0;font-size:17px;padding:8px 5px;border-radius:6px;" placeholder="e.g. Social Engineering Stunt">
+        <label style="color:#88ffbb;font-size:16px;">Details:</label>
+        <textarea required name="details" rows="3" maxlength="130" style="width:100%;background:#111;color:#0f0;border:1px solid #0f0;font-size:16px;padding:8px 5px;border-radius:6px;" placeholder="What did you accomplish?"></textarea>
+        <label style="color:#88ffbb;font-size:16px;">When:</label>
+        <input type="text" required name="when" maxlength="30" style="width:100%;background:#111;color:#0f0;border:1px solid #0f0;font-size:16px;padding:8px 5px;border-radius:6px;" placeholder="e.g. 2025-07-13, 3AM">
+        <div style="display:flex;justify-content:space-between;margin-top:18px;">
+          <button type="button" id="cancel-custom-task" style="background:none;color:#bbf;border:1px solid #88f;font-size:15px;padding:8px 22px;border-radius:8px;cursor:pointer;">Cancel</button>
+          <button type="submit" style="background:#00ff00;color:#000;font-weight:bold;font-size:17px;padding:8px 28px;border-radius:8px;border:none;cursor:pointer;">Add</button>
+        </div>
+      </form>
+    </div>
+  `;
+
+  // زر + إضافة مهمة يدوية
+  document.getElementById('tasks-add-btn').onclick = function() {
+    document.getElementById('custom-task-modal').style.display = "flex";
+  };
+  document.getElementById('custom-task-modal').onclick = function(e) {
+    if(e.target.id === "custom-task-modal") this.style.display = "none";
+  };
+  document.getElementById('cancel-custom-task').onclick = function() {
+    document.getElementById('custom-task-modal').style.display = "none";
+  };
+  document.getElementById('custom-task-form').onsubmit = function(e) {
+    e.preventDefault();
+    const title = this.title.value.trim();
+    const details = this.details.value.trim();
+    const when = this.when.value.trim();
+    if(title && details && when) {
+      hackedTasks.push({
+        app: "Custom",
+        id: "N/A",
+        username: "-",
+        password: "-",
+        time: new Date(),
+        custom: true,
+        customTitle: title,
+        customDetails: details,
+        customWhen: when
+      });
+      document.getElementById('custom-task-modal').style.display = "none";
+      renderTasksPage();
+    }
+  };
+}
+
+// ========== GAMES PAGE ========== //
+function renderGamesPage() {
+  document.getElementById('main-content').innerHTML = `
+    <div style="max-width: 720px; margin: 0 auto;">
+      <div class="section-title-custom">Mini Games Center</div>
+      <div class="games-list-custom">
+        <button class="game-btn-custom" onclick="startSnake()">Snake</button>
+        <button class="game-btn-custom" onclick="startClicker()">Clicker</button>
+        <button class="game-btn-custom" onclick="startReaction()">Reaction</button>
+        <button class="game-btn-custom" onclick="startMemory()">Memory</button>
+        <button class="game-btn-custom" onclick="startDodge()">Dodge</button>
+        <button class="game-btn-custom" onclick="startJump()">Jump</button>
+        <button class="game-btn-custom" onclick="startAim()">Aim</button>
+      </div>
+      <div class="points-box-custom">
+        Points: <span style="color:#0f0;font-weight:bold" id="pointsBox">0</span>
+      </div>
+      <div id="game-content"></div>
+    </div>
+  `;
+}
+// ========== زر ونص احترافي ========== //
+if (!document.getElementById("games-custom-style")) {
+  let style = document.createElement("style");
+  style.id = "games-custom-style";
+  style.innerHTML = `
+    .games-list-custom {
+      display: flex; flex-wrap: wrap; gap: 22px 28px; justify-content: center; margin-bottom: 40px; margin-top: 35px;
+    }
+    .game-btn-custom {
+      background: linear-gradient(110deg, #091f09 70%, #013101 120%);
+      border: 2.3px solid #00ff2a;
+      color: #00ff90;
+      border-radius: 13px;
+      font-size: 22px;
+      font-family: 'Courier New', monospace;
+      padding: 16px 40px;
+      font-weight: bold;
+      letter-spacing: 1.2px;
+      box-shadow: 0 0 18px #093c1f99, 0 0 4px #1f3c1f inset;
+      text-shadow: 0 0 7px #00ff5a80;
+      transition: background .14s,border-color .14s,color .14s,transform .11s;
+      cursor: pointer;
+      outline: none;
+      margin: 0;
+      position: relative;
+      z-index: 1;
+    }
+    .game-btn-custom:hover, .game-btn-custom:focus {
+      background: linear-gradient(110deg, #064d1c 60%, #017a25 120%);
+      border-color: #61ff6a;
+      color: #fff;
+      transform: translateY(-2.5px) scale(1.04);
+      box-shadow: 0 0 28px #00ff5a90, 0 0 5px #003f16 inset;
+    }
+    .section-title-custom {
+      font-size: 2.5em;
+      color: #0f0;
+      margin-bottom: 10px;
+      text-align: center;
+      font-family: 'Courier New', monospace;
+      text-shadow: 0 0 12px #0f0, 0 0 40px #060;
+      font-weight: bold;
+      letter-spacing: 2px;
+    }
+    .points-box-custom {
+      font-size: 23px;
+      color: #fff;
+      text-align: center;
+      margin-bottom: 28px;
+      margin-top: 14px;
+      font-family: 'Courier New', monospace;
+      text-shadow: 0 0 9px #0f05, 0 0 30px #020;
+    }
+    @media (max-width: 700px) {
+      .games-list-custom { flex-direction: column; align-items: center; gap: 17px;}
+      .game-btn-custom { width: 98%; font-size: 18px; padding: 12px 2px;}
+      .section-title-custom { font-size: 1.5em;}
+      .points-box-custom { font-size: 17px;}
+    }
+  `;
+  document.head.appendChild(style);
+}
+ 
+
+// ========== SNAKE ==========
+function startSnake() {
+  document.getElementById('game-content').innerHTML = `
+    <div style="text-align:center;">
+      <canvas id="snake-canvas" width="340" height="340" style="background:#0c1a0c;box-shadow:0 0 36px #0f03;display:block;margin:0 auto;border-radius:17px;border:3px solid #17ff7b;"></canvas>
+      <div style="margin-top:15px;font-size:17px;color:#1effae;text-shadow:0 0 8px #0f0b;">Use <b>W A S D</b> keys to move. Eat the <span style="color:#13ff42;">green squares</span>!</div>
+      <div id="snake-score" style="margin:18px 0;color:#0f0;font-size:21px;font-weight:bold;letter-spacing:1.2px;text-shadow:0 0 7px #1fa;">Score: 0</div>
+      <button class="game-btn-custom" onclick="document.getElementById('game-content').innerHTML=''">← Back</button>
+    </div>
+  `;
+  let canvas = document.getElementById('snake-canvas');
+  let ctx = canvas.getContext('2d');
+  let box = 17;
+  let snake = [{x: 10*box, y: 10*box}];
+  let dir = "RIGHT";
+  let food = {x: Math.floor(Math.random()*20)*box, y: Math.floor(Math.random()*20)*box};
+  let score = 0;
+  let dead = false;
+  let interval = setInterval(draw, 110);
+
+  function resetDir(e) {
+  let key = e.key.toLowerCase();
+  if(key==="a" && dir!=="RIGHT") dir="LEFT";
+  if(key==="w" && dir!=="DOWN") dir="UP";
+  if(key==="d" && dir!=="LEFT") dir="RIGHT";
+  if(key==="s" && dir!=="UP") dir="DOWN";
+}
+
+  document.addEventListener('keydown', resetDir);
+
+  function draw() {
+    if (dead) return;
+    // خلفية
+    ctx.fillStyle = "#122616";
+    ctx.fillRect(0, 0, 340, 340);
+
+    // جسم السنك مع تدرج
+    for(let i = 0; i < snake.length; i++) {
+      ctx.shadowColor = "#00ffb0";
+      ctx.shadowBlur = i === 0 ? 16 : 5;
+      ctx.fillStyle = i === 0 ? "#31ffae" : "#0f0";
+      ctx.fillRect(snake[i].x, snake[i].y, box-2, box-2);
+      ctx.shadowBlur = 0;
+    }
+
+    // الأكل
+    ctx.shadowColor = "#0f0";
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = "#13ff42";
+    ctx.fillRect(food.x, food.y, box-2, box-2);
+    ctx.shadowBlur = 0;
+
+    // رأس السنك
+    let head = {...snake[0]};
+    if(dir==="LEFT") head.x -= box;
+    if(dir==="UP") head.y -= box;
+    if(dir==="RIGHT") head.x += box;
+    if(dir==="DOWN") head.y += box;
+
+    // الموت
+    if(head.x<0 || head.x>=340 || head.y<0 || head.y>=340 || snake.some(s=>s.x===head.x&&s.y===head.y)){
+      clearInterval(interval); dead=true; updatePoints(score);
+      document.getElementById('snake-score').innerHTML += `<br><span style="color:#ff6;font-size:18px;">Game Over! (+${score})</span>`;
+      document.removeEventListener('keydown', resetDir);
+      return;
+    }
+    snake.unshift(head);
+    if(head.x===food.x && head.y===food.y){
+      score++;
+      document.getElementById('snake-score').textContent = "Score: "+score;
+      food = {x:Math.floor(Math.random()*20)*box, y:Math.floor(Math.random()*20)*box};
+    } else snake.pop();
+  }
+}
+
+// ========== CLICK THE BUTTON ==========
+function startClicker() {
+  let score = 0, time = 15;
+  document.getElementById('game-content').innerHTML = `
+    <div style="font-size:19px;color:#aaf;">Click the button as much as you can in <b>15 seconds!</b></div>
+    <button id="click-btn" style="margin:19px auto;display:block;font-size:29px;background:#0f0;color:#000;border-radius:12px;padding:15px 44px;box-shadow:0 0 9px #0f0;">CLICK</button>
+    <div style="margin:10px 0;color:#0f0;font-size:19px;">Score: <span id="click-score">0</span></div>
+    <div id="timer" style="margin-bottom:10px;color:#ffe500;">Time: 15</div>
+    <button class="back-btn" onclick="document.getElementById('game-content').innerHTML=''">← Back</button>
+  `;
+  let btn = document.getElementById('click-btn');
+  let sc = document.getElementById('click-score');
+  btn.onclick = ()=>{score++; sc.textContent=score;}
+  let t = setInterval(()=>{
+    time--;
+    document.getElementById('timer').textContent = "Time: "+time;
+    if(time===0){
+      clearInterval(t); btn.disabled=true; updatePoints(score);
+      document.getElementById('timer').innerHTML += `<br><span style="color:#ff6;">Time's up! (+${score})</span>`;
+    }
+  },1000);
+}
+
+// ========== REACTION SPEED ==========
+function startReaction() {
+  document.getElementById('game-content').innerHTML = `
+    <div style="font-size:19px;color:#aaf;">Wait for "NOW!" then click as fast as you can!</div>
+    <button id="react-btn" style="margin:22px auto;display:block;font-size:25px;background:#aaa;color:#222;border-radius:12px;padding:15px 44px;box-shadow:0 0 9px #0f0;" disabled>WAIT...</button>
+    <div id="react-msg" style="margin:10px 0 10px 0;color:#ffe500;font-size:20px;"></div>
+    <button class="back-btn" onclick="document.getElementById('game-content').innerHTML=''">← Back</button>
+  `;
+  let btn = document.getElementById('react-btn');
+  let msg = document.getElementById('react-msg');
+  let startTime = 0, timeout;
+  timeout = setTimeout(()=>{
+    btn.textContent="NOW! CLICK!";
+    btn.disabled = false;
+    startTime = Date.now();
+    btn.onclick = function(){
+      let delta = Date.now()-startTime;
+      let pts = delta<200 ? 5 : delta<400 ? 3 : delta<800 ? 2 : 1;
+      updatePoints(pts);
+      btn.disabled = true;
+      btn.textContent = "AGAIN?";
+      msg.innerHTML = `Your reaction: <b style="color:#0f0">${delta}ms</b> (+${pts} pts)`;
+      btn.onclick = ()=>startReaction();
+    }
+  }, 1500 + Math.random()*2200);
+}
+
+// ========== MEMORY GAME ==========
+function startMemory() {
+  let icons = ["💀","👽","🕵️‍♂️","💣","🔒","🗝️","🔍","🧪"];
+  let cards = [...icons,...icons].sort(()=>Math.random()-0.5);
+  let revealed = [];
+  let matched = [];
+  let lock = false;
+  let points = 0;
+  document.getElementById('game-content').innerHTML = `
+    <div style="font-size:18px;color:#aaf;">Flip two cards, try to match all pairs!</div>
+    <div class="memory-board" id="mem-board"></div>
+    <div style="color:#0f0;font-size:18px;margin:16px 0;">Matched: <span id="mem-matched">0</span>/8</div>
+    <button class="back-btn" onclick="document.getElementById('game-content').innerHTML=''">← Back</button>
+  `;
+  let board = document.getElementById('mem-board');
+  for(let i=0;i<16;i++){
+    let el = document.createElement('div');
+    el.className = 'memory-card';
+    el.setAttribute('data-i', i);
+    el.innerHTML = "?";
+    el.onclick = function(){
+      if(lock || el.classList.contains("flipped") || matched.includes(i)) return;
+      el.classList.add('flipped');
+      el.innerHTML = cards[i];
+      revealed.push({i, val:cards[i], el});
+      if(revealed.length==2){
+        lock = true;
+        setTimeout(()=>{
+          if(revealed[0].val===revealed[1].val){
+            revealed[0].el.classList.add('matched');
+            revealed[1].el.classList.add('matched');
+            matched.push(revealed[0].i, revealed[1].i);
+            points++;
+            document.getElementById('mem-matched').textContent=points;
+            if(points==8){
+              updatePoints(16);
+              board.innerHTML += `<div style="font-size:22px;color:#ff6;padding:22px 0;">YOU WIN! (+16 pts)</div>`;
+            }
+          }else{
+            revealed[0].el.classList.remove('flipped');
+            revealed[1].el.classList.remove('flipped');
+            revealed[0].el.innerHTML = "?";
+            revealed[1].el.innerHTML = "?";
+          }
+          revealed = [];
+          lock = false;
+        }, 850);
+      }
+    };
+    board.appendChild(el);
+  }
+}
+
+// ========== DODGE GAME ==========
+function startDodge() {
+  document.getElementById('game-content').innerHTML = `
+    <div style="text-align:center;">
+      <canvas id="dodge-canvas" width="300" height="300" style="background:#111;margin:0 auto;display:block;"></canvas>
+      <div style="margin-top:10px;font-size:16px;color:#aae;">Move with ←→ or A/D to dodge the red square!</div>
+      <div id="dodge-score" style="margin:9px 0 0 0;color:#0f0;">Score: 0</div>
+      <button class="back-btn" onclick="document.getElementById('game-content').innerHTML=''">← Back</button>
+    </div>
+  `;
+  let canvas = document.getElementById('dodge-canvas');
+  let ctx = canvas.getContext('2d');
+  let px = 150, py = 270;
+  let ox = Math.random()*270, oy = 0;
+  let score = 0, playing = true;
+  function draw() {
+    ctx.fillStyle="#111"; ctx.fillRect(0,0,300,300);
+    // Player
+    ctx.fillStyle="#0f0"; ctx.fillRect(px,py,30,18);
+    // Obstacle
+    ctx.fillStyle="#f33"; ctx.fillRect(ox,oy,30,18);
+    oy += 6 + score*0.12;
+    if(oy>300){
+      oy=0; ox=Math.random()*270; score++; document.getElementById('dodge-score').textContent = "Score: "+score;
+    }
+    // Collision
+    if(oy+18>py && ox<px+30 && ox+30>px){
+      playing=false;
+      updatePoints(score);
+      ctx.fillStyle="#ff0"; ctx.font="bold 23px monospace"; ctx.fillText("GAME OVER",65,150);
+      ctx.fillText(`+${score} pts`, 110, 185);
+    }
+    if(playing) requestAnimationFrame(draw);
+  }
+  document.onkeydown = function(e){
+    if(!playing)return;
+    if(e.key==="ArrowLeft"||e.key==="a")px=Math.max(0,px-25);
+    if(e.key==="ArrowRight"||e.key==="d")px=Math.min(270,px+25);
+  }
+  draw();
+}
+
+// ========== JUMP GAME ==========
+function startJump() {
+  document.getElementById('game-content').innerHTML = `
+    <div style="text-align:center;">
+      <canvas id="jump-canvas" width="400" height="160" style="background:#191;margin:0 auto;display:block;"></canvas>
+      <div style="margin-top:8px;font-size:16px;color:#aae;">Press SPACE or Tap to jump and avoid obstacles!</div>
+      <div id="jump-score" style="margin:9px 0 0 0;color:#0f0;">Score: 0</div>
+      <button class="back-btn" onclick="document.getElementById('game-content').innerHTML=''">← Back</button>
+    </div>
+  `;
+  let canvas = document.getElementById('jump-canvas');
+  let ctx = canvas.getContext('2d');
+  let px = 30, py = 120, vy = 0, jumping = false, gravity = 0.78;
+  let obsx = 400, obsh = 38;
+  let score = 0, running = true;
+  function draw() {
+    ctx.fillStyle="#191"; ctx.fillRect(0,0,400,160);
+    ctx.fillStyle="#0f0"; ctx.fillRect(px,py,26,40); // player
+    ctx.fillStyle="#fa0"; ctx.fillRect(obsx,130,18,obsh); // obstacle
+    obsx-=6+score*0.11;
+    if(obsx<-18){ obsx=400+Math.random()*60; obsh=28+Math.random()*32; score++; document.getElementById('jump-score').textContent = "Score: "+score;}
+    // Gravity
+    if(py<120){ vy+=gravity; py+=vy; if(py>=120){py=120; vy=0; jumping=false;} }
+    // Collision
+    if(px+26>obsx&&px<obsx+18&&py+40>130){
+      running=false;
+      updatePoints(score);
+      ctx.fillStyle="#ff0"; ctx.font="bold 22px monospace"; ctx.fillText("GAME OVER",130,80);
+      ctx.fillText(`+${score} pts`, 150, 115);
+    }
+    if(running) requestAnimationFrame(draw);
+  }
+  document.onkeydown = function(e){
+    if(!running)return;
+    if((e.key===" "||e.key==="Spacebar")&&!jumping){
+      vy=-11; jumping=true;
+    }
+  };
+  canvas.onclick = function(){
+    if(!running)return;
+    if(!jumping){ vy=-11; jumping=true; }
+  };
+  draw();
+}
+
+// ========== AIM GAME ==========
+function startAim() {
+  document.getElementById('game-content').innerHTML = `
+    <div style="text-align:center;">
+      <canvas id="aim-canvas" width="340" height="210" style="background:#1a1;margin:0 auto;display:block;"></canvas>
+      <div style="margin-top:7px;font-size:16px;color:#aae;">Click the red targets as fast as you can!</div>
+      <div id="aim-score" style="margin:9px 0 0 0;color:#0f0;">Score: 0</div>
+      <button class="back-btn" onclick="document.getElementById('game-content').innerHTML=''">← Back</button>
+    </div>
+  `;
+  let canvas = document.getElementById('aim-canvas');
+  let ctx = canvas.getContext('2d');
+  let score = 0, shots = 15, tx = Math.random()*300+20, ty = Math.random()*170+20;
+  function drawTarget(){
+    ctx.clearRect(0,0,340,210);
+    ctx.fillStyle="#0f0"; ctx.fillRect(0,0,340,210);
+    ctx.beginPath(); ctx.arc(tx,ty,17,0,2*Math.PI); ctx.fillStyle="#f33"; ctx.fill();
+    ctx.beginPath(); ctx.arc(tx,ty,7,0,2*Math.PI); ctx.fillStyle="#fff"; ctx.fill();
+    ctx.font="bold 18px monospace"; ctx.fillStyle="#000"; ctx.fillText("Shots: "+shots,12,25);
+    ctx.fillStyle="#0f0"; ctx.fillText("Score: "+score,220,25);
+  }
+  canvas.onclick = function(e){
+    if(shots<=0)return;
+    let rect = canvas.getBoundingClientRect();
+    let mx = e.clientX-rect.left, my = e.clientY-rect.top;
+    let dist = Math.sqrt((mx-tx)**2 + (my-ty)**2);
+    if(dist<17){ score++; }
+    shots--;
+    if(shots>0){ tx=Math.random()*300+20; ty=Math.random()*170+20; drawTarget(); }
+    else{
+      updatePoints(score);
+      ctx.fillStyle="#ff0"; ctx.font="bold 24px monospace"; ctx.fillText(`FINISH! +${score} pts`,70,110);
+    }
+    document.getElementById('aim-score').textContent = "Score: "+score;
+  }
+  drawTarget();
+}
+
+
+// ربط كل الأزرار مع الصفحات
+window.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('getinfoBtn').onclick = renderTerminal;
+  document.getElementById('savedidBtn').onclick = renderSaved;
+  document.getElementById('newsBtn').onclick = renderNews;
+  document.querySelector('.profile-icon').addEventListener('click', openProfileScreen);
+  document.getElementById('hackBtn').onclick = renderHack;
+  document.getElementById('tasksBtn').onclick = renderTasksPage;
+document.getElementById('gamesBtn').onclick = renderGamesPage;
+
+});
+</script>
+</body>
+</html>
